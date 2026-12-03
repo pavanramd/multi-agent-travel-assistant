@@ -1,0 +1,72 @@
+
+import os
+
+from dotenv import load_dotenv
+from strands import Agent
+from strands.models.openai import OpenAIModel
+
+from app.tools.budget_calculator import calculate_travel_budget
+from app.tools.weather import get_weather_forecast
+
+load_dotenv()
+
+api_key = os.getenv("GROQ_API_KEY")
+model_id = os.getenv("GROQ_MODEL_ID")
+
+if not api_key:
+    raise ValueError("GROQ_API_KEY is missing from .env")
+
+if not model_id:
+    raise ValueError("GROQ_MODEL_ID is missing from .env")
+
+model = OpenAIModel(
+    client_args={
+        "api_key": api_key,
+        "base_url": "https://api.groq.com/openai/v1",
+    },
+    model_id=model_id,
+    params={
+        "max_tokens": 2048,
+        "temperature": 0.3,
+            "extra_body": {
+        "include_reasoning": False
+    }
+
+    },
+)
+
+agent = Agent(
+    model=model,
+    system_prompt=(
+    "You are a reliable AI travel planning assistant. "
+    "Use available tools whenever the request requires calculations "
+    "or current weather information. "
+    "Use budget figures only from the budget calculator results. "
+    "Never invent expense breakdowns, nights, or trip costs. "
+    "Use weather values and forecast dates exactly as returned by "
+    "the weather tool. "
+    "Do not invent opening hours, event schedules, ticket availability, "
+    "or venue facilities. "
+    "You may suggest attractions as ideas, but clearly state that "
+    "their current availability and schedules have not been verified. "
+    "Clearly distinguish retrieved facts from recommendations. "
+    "If information is unavailable, say so rather than guessing. "
+    "Present concise, practical answers in INR."
+    ),
+    tools=[
+    calculate_travel_budget,
+    get_weather_forecast
+    ],
+)
+
+if __name__ == "__main__":
+    response = agent(
+    "Plan a three-day trip to Mysuru for two people. "
+    "Accommodation costs ₹4000, transport costs ₹3000, "
+    "food costs ₹2000 and activities cost ₹1000. "
+    "Check the current weather and three-day forecast. "
+    "Calculate the total budget and cost per person. "
+    "Give me a brief recommendation based on the weather."
+    )
+    # print("\nTravel Assistant Response:\n")
+    # print(response)
