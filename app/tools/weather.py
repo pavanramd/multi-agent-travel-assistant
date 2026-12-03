@@ -1,5 +1,6 @@
 
 import json
+import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -7,7 +8,51 @@ from urllib.request import Request, urlopen
 from strands import tool
 
 
+
 def make_api_request(url: str) -> dict:
+    """Make an API request with limited retries and exponential backoff."""
+
+    max_attempts = 3
+
+    for attempt in range(max_attempts):
+        try:
+            request = Request(
+                url,
+                headers={"User-Agent": "MultiAgentTravelAssistant/1.0"}
+            )
+
+            with urlopen(request, timeout=15) as response:
+                return json.loads(response.read().decode("utf-8"))
+
+        except HTTPError as error:
+            # Retry only temporary HTTP errors.
+            retryable = error.code in (408, 429, 500, 502, 503, 504)
+
+            if not retryable or attempt == max_attempts - 1:
+                raise RuntimeError(
+                    f"Weather API HTTP error {error.code}: {error.reason}"
+                ) from error
+
+        except (URLError, TimeoutError) as error:
+            if attempt == max_attempts - 1:
+                raise RuntimeError(
+                    f"Weather API network error: {error}"
+                ) from error
+
+        except json.JSONDecodeError as error:
+            raise RuntimeError(
+                "Weather API returned invalid JSON."
+            ) from error
+
+        # Exponential backoff: 1 second, then 2 seconds.
+        wait_seconds = 2 ** attempt
+        print(
+            f"Weather API request failed. "
+            f"Retrying in {wait_seconds} seconds..."
+        )
+        time.sleep(wait_seconds)
+
+    raise RuntimeError("Weather API request failed after all retries.")
     """Send an HTTP GET request and return JSON data."""
 
     request = Request(

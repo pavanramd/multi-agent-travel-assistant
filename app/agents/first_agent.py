@@ -52,6 +52,11 @@ agent = Agent(
     "Clearly distinguish retrieved facts from recommendations. "
     "If information is unavailable, say so rather than guessing. "
     "Present concise, practical answers in INR."
+    "If the weather tool fails, do not abandon the travel plan. "
+    "Continue using any successfully retrieved information, such as "
+    "the budget calculation. Clearly state that weather information "
+    "is unavailable and do not invent weather conditions. "
+    "Never treat a failed tool call as a successful result. "
     ),
     tools=[
     calculate_travel_budget,
