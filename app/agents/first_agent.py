@@ -5,8 +5,9 @@ from dotenv import load_dotenv
 from strands import Agent
 from strands.models.openai import OpenAIModel
 
-from app.tools.budget_calculator import calculate_travel_budget
-from app.tools.weather import get_weather_forecast
+# from app.tools.budget_calculator import calculate_travel_budget
+# from app.tools.weather import get_weather_forecast
+from app.services.travel_orchestrator import collect_travel_data
 
 load_dotenv()
 
@@ -57,12 +58,15 @@ agent = Agent(
     "the budget calculation. Clearly state that weather information "
     "is unavailable and do not invent weather conditions. "
     "Never treat a failed tool call as a successful result. "
+    "Use collect_travel_data to retrieve budget and weather information. "
+    "Check the status of each task independently. "
+    "Use only data from tasks marked as successful. "
+    "If one task fails, still present the successful task's result. "
+    "If both tasks fail, clearly explain that neither result is available. "
+    "Never invent missing budget or weather information. "
     ),
-    tools=[
-    calculate_travel_budget,
-    get_weather_forecast
-    ],
-)
+    tools=[collect_travel_data],
+    )
 
 if __name__ == "__main__":
     response = agent(
